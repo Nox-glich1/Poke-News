@@ -4131,5 +4131,29 @@ try {
   say('Anmeldung gerade nicht erreichbar. Deine Daten werden weiter auf dem Gerät gespeichert.');
 }
 </script>
+<script>
+  // ===== Event-Details vom Bot laden (Quelle: LeekDuck) =====
+  (() => {
+    async function loadDetails() {
+      try {
+        const r = await fetch('event-details.json', { cache: 'no-cache' });
+        if (!r.ok) return;
+        const { events } = await r.json();
+        Object.entries(events || {}).forEach(([name, d]) => {
+          if (EVENT_DETAILS[name] && !EVENT_DETAILS[name].bot) return; // eigene Einträge haben Vorrang
+          EVENT_DETAILS[name] = {
+            bot: true,
+            get spawns() { return d.spawns.map(([id, n]) => [id, POKEDEX_DATA.find(p => p.dexId === id)?.name || n]); },
+            get neu() { return d.neu.map(t => PokeDE.task(t)); },
+            info: 'Automatisch von LeekDuck.com übernommen.'
+          };
+        });
+        if (typeof renderEvents === 'function') renderEvents();
+      } catch (e) { console.warn('Event-Details nicht geladen:', e); }
+    }
+    document.addEventListener('DOMContentLoaded', loadDetails);
+    setInterval(() => { if (!document.hidden) loadDetails(); }, 30 * 60 * 1000);
+  })();
+</script>
 </body>
 </html>
