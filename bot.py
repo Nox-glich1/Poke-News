@@ -13,6 +13,9 @@ def get(url):
     r.encoding = "utf-8"
     return r.text
 
+def clean(text):
+    return " ".join(text.split())  # macht auch aus \xa0 ein normales Leerzeichen
+
 def parse(html):
     soup = BeautifulSoup(html, "html.parser")
     section, spawns, bonuses = "", {}, []
@@ -24,17 +27,17 @@ def parse(html):
             if img:
                 m = re.search(r"(?:pm|pokemon_icon_)(\d+)", img["src"])
                 if m:
-                    spawns.setdefault(int(m[1]), el.get_text(" ", strip=True))
+                    spawns.setdefault(int(m[1]), clean(el.get_text(" ")))
         elif el.name == "img" and "/events/bonuses/" in el.get("src", ""):
-            text = el.parent.get_text(" ", strip=True)
+            text = clean(el.parent.get_text(" "))
             if 3 < len(text) < 200 and text not in bonuses:
                 bonuses.append(text)
     h1 = soup.find("h1")
-    return (h1.get_text(strip=True) if h1 else ""), [[i, n] for i, n in spawns.items()], bonuses, soup.get_text(" ", strip=True)
+    return (clean(h1.get_text()) if h1 else ""), [[i, n] for i, n in spawns.items()], bonuses, clean(soup.get_text(" "))
 
 def check(event, title, text):
     problems = []
-    if title.casefold() != event["name"].casefold():
+    if title.casefold() != clean(event["name"]).casefold():
         problems.append(f"Titel weicht ab: {title!r}")
     start = dt.datetime.fromisoformat(event["start"].replace("Z", "+00:00"))
     # Weltweit gleiche Zeiten (mit Z) werden auf der Seite anders dargestellt
