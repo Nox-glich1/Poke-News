@@ -2136,6 +2136,7 @@
                 <div class="text-[11px] text-slate-400 font-mono">
                   ${s} – ${e}
                 </div>
+                <button type="button" class="w-full text-xs font-semibold py-2 rounded-lg bg-blue-500/20 text-blue-200 border border-blue-500/30" data-ics-title="${escapeHtml(ev.title)}" data-ics-start="${escapeHtml(ev.start)}" data-ics-end="${escapeHtml(ev.end)}">📅 Im Kalender speichern</button>
               </div>
             </div>
           `;
@@ -4154,6 +4155,28 @@ try {
     document.addEventListener('DOMContentLoaded', loadDetails);
     setInterval(() => { if (!document.hidden) loadDetails(); }, 30 * 60 * 1000);
   })();
+</script>
+<script>
+  // ===== Event als Kalenderdatei (.ics) speichern =====
+  document.addEventListener('click', event => {
+    const btn = event.target.closest('[data-ics-start]');
+    if (!btn) return;
+    const { icsTitle, icsStart, icsEnd } = btn.dataset;
+    const time = v => new Date(v).toISOString().replace(/[-:]|\.\d{3}/g, '');
+    const text = v => v.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PokeNews//DE', 'BEGIN:VEVENT',
+      'UID:' + time(icsStart) + '-' + encodeURIComponent(icsTitle).slice(0, 40) + '@pokenews',
+      'DTSTAMP:' + time(Date.now()), 'DTSTART:' + time(icsStart), 'DTEND:' + time(icsEnd),
+      'SUMMARY:' + text(icsTitle), 'URL:' + location.href.split('#')[0],
+      'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:' + text(icsTitle), 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'pokenews-event.ics' });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  });
 </script>
 </body>
 </html>
